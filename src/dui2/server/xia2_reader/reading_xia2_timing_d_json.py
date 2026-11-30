@@ -3,19 +3,19 @@ import sys, os, json
 try:
     from graph_common import (
     reversed_find_str, is_output_key, has_file_extension,
-    is_bravais_setting, find_implicit_parent, find_param_parent,
-    print_graph_table, export_reusable_graph_list, is_dials_command,
-    find_work_dirs, build_reusable_graph_list, run_predicts_n_reports,
-    to_dui2_tree, run_n_spit_out, POSITIONAL_IN, POSITIONAL_OUT,
+    find_implicit_parent, find_param_parent, print_graph_table,
+    export_reusable_graph_list, is_dials_command, find_work_dirs,
+    build_reusable_graph_list, run_predicts_n_reports, to_dui2_tree,
+    run_n_spit_out, POSITIONAL_IN, POSITIONAL_OUT,
 )
 
 except ModuleNotFoundError:
     from dui2.server.xia2_reader.graph_common import (
     reversed_find_str, is_output_key, has_file_extension,
-    is_bravais_setting, find_implicit_parent, find_param_parent,
-    print_graph_table, export_reusable_graph_list, is_dials_command,
-    find_work_dirs, build_reusable_graph_list, run_predicts_n_reports,
-    to_dui2_tree, run_n_spit_out, POSITIONAL_IN, POSITIONAL_OUT,
+    find_implicit_parent, find_param_parent, print_graph_table,
+    export_reusable_graph_list, is_dials_command, find_work_dirs,
+    build_reusable_graph_list, run_predicts_n_reports, to_dui2_tree,
+    run_n_spit_out, POSITIONAL_IN, POSITIONAL_OUT,
 )
 
 

@@ -4,10 +4,10 @@ import sys, os, shutil
 if __package__:
     from dui2.server.xia2_reader.graph_common import (
         reversed_find_str, is_output_key, has_file_extension,
-        is_bravais_setting, find_implicit_parent, find_param_parent,
-        print_graph_table, export_reusable_graph_list,
-        build_reusable_graph_list, is_dials_command, find_work_dirs,
-        run_predicts_n_reports, to_dui2_tree, POSITIONAL_IN, POSITIONAL_OUT
+        find_implicit_parent, find_param_parent, print_graph_table,
+        export_reusable_graph_list, build_reusable_graph_list,
+        is_dials_command, find_work_dirs, run_predicts_n_reports,
+        to_dui2_tree, POSITIONAL_IN, POSITIONAL_OUT
     )
 
     from dui2.server.data_n_json import spit_out
@@ -15,10 +15,10 @@ if __package__:
 else:
     from graph_common import (
         reversed_find_str, is_output_key, has_file_extension,
-        is_bravais_setting, find_implicit_parent, find_param_parent,
-        print_graph_table, export_reusable_graph_list,
-        build_reusable_graph_list, is_dials_command, find_work_dirs,
-        run_predicts_n_reports, to_dui2_tree, POSITIONAL_IN, POSITIONAL_OUT
+        find_implicit_parent, find_param_parent, print_graph_table,
+        export_reusable_graph_list, build_reusable_graph_list,
+        is_dials_command, find_work_dirs, run_predicts_n_reports,
+        to_dui2_tree, POSITIONAL_IN, POSITIONAL_OUT
     )
     def spit_out(str_out = " None ", req_obj = None, out_type = None):
         print(str_out)
