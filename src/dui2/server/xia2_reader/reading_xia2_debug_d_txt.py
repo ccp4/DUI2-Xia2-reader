@@ -7,7 +7,8 @@ if __package__:
         find_implicit_parent, find_param_parent, print_graph_table,
         export_reusable_graph_list, build_reusable_graph_list,
         is_dials_command, find_work_dirs, run_predicts_n_reports,
-        to_dui2_tree, POSITIONAL_IN, POSITIONAL_OUT
+        to_dui2_tree, is_report_command, new_report_entry,
+        find_html_reports, POSITIONAL_IN, POSITIONAL_OUT
     )
 
     from dui2.server.data_n_json import spit_out
@@ -18,7 +19,8 @@ else:
         find_implicit_parent, find_param_parent, print_graph_table,
         export_reusable_graph_list, build_reusable_graph_list,
         is_dials_command, find_work_dirs, run_predicts_n_reports,
-        to_dui2_tree, POSITIONAL_IN, POSITIONAL_OUT
+        to_dui2_tree, is_report_command, new_report_entry,
+        find_html_reports, POSITIONAL_IN, POSITIONAL_OUT
     )
     def spit_out(str_out = " None ", req_obj = None, out_type = None):
         print(str_out)
@@ -193,6 +195,8 @@ def get_list_of_commands(path_in, bigger_lin_in = 0):
     lines_str = log_file.readlines()
     log_file.close()
     list_of_commands = []
+    # dials.report runs, their HTML goes to the step whose output they read
+    report_lst = []
     curr_poss = bigger_lin_in
     #print("curr_poss(get_list_of_commands)=", curr_poss)
     for position, single_line in enumerate(lines_str):
@@ -200,7 +204,13 @@ def get_list_of_commands(path_in, bigger_lin_in = 0):
             new_cmd_str = lines_str[position + 1][1:]
             exe_cmd, full_cmd_lst = split_cmd_line(new_cmd_str)
 
-            if not is_dials_command(exe_cmd) or exe_cmd == "dials.report":
+            if is_report_command(exe_cmd):
+                report_lst.append(new_report_entry(
+                    exe_cmd, full_cmd_lst[1:], len(list_of_commands)
+                ))
+                continue
+
+            if not is_dials_command(exe_cmd):
                 #TODO: have a look if some command escapes this
                 continue
 
@@ -247,6 +257,7 @@ def get_list_of_commands(path_in, bigger_lin_in = 0):
             list_of_commands.append(cmd_dict)
 
     find_work_dirs(list_of_commands)
+    find_html_reports(list_of_commands, report_lst)
 
     # node number (curr_poss) -> command dict, numbers start at bigger_lin_in
     cmd_by_poss = {}

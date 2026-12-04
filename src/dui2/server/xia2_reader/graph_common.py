@@ -292,6 +292,147 @@ def build_cmd_dict_ini(cmd_dict, parent_node_lst, prev_cmd_lst, next_cmd_lst):
     return {"nod_lst":[None], "cmd_lst":[[None]]}
 
 
+# HTML reports that already exist after a xia2 run, so DUI2 does not need to
+# run dials.report again for those steps (like multi_node.py does in
+# CmdNode.generate_predict_n_report for dials.scale/symmetry/cosym/merge):
+#
+#  1) DIALS programs that write their own report, xia2 gives the name, e.g.:
+#       dials.scale ... 'output.html=21_dials.scale.html'
+#     without output.html on the command line the DIALS default name is used
+#
+#  2) dials.report runs that xia2 adds after index, refine and integrate:
+#       dials.report '13_integrated.expt' '13_integrated.refl'
+#                    'output.html=14_dials.integrate.report.html'
+#     dials.report is not a step of the tree, its report goes to the step
+#     that wrote the files it read
+
+REPORT_COMMAND = "dials.report"
+
+OWN_HTML_DEFAULTS = {
+    "dials.scale"                   :"dials.scale.html",
+    "dials.symmetry"                :"dials.symmetry.html",
+    "dials.cosym"                   :"dials.cosym.html",
+    "dials.merge"                   :"dials.merge.html",
+    "dials.estimate_resolution"     :"dials.estimate_resolution.html",
+}
+
+
+def is_report_command(exe_cmd):
+    return get_program_name(exe_cmd) == REPORT_COMMAND
+
+
+def html_out_value(par_lst):
+    # value of output.html as written in the command line, None when it is
+    # not there, "" when it says no report (e.g.: xia2 dials.merge can log
+    # 'output.html=None')
+    value = get_param_value(par_lst, "output.html")
+    if value is not None and value in ["None", "none", ""]:
+        return ""
+
+    return value
+
+
+def html_full_path(html_value, work_dir):
+    # xia2 removes "<working directory>/" from what it logs, so a name
+    # without path is inside the directory where the command ran
+    if os.path.isabs(html_value):
+        return os.path.normpath(html_value)
+
+    if work_dir is None:
+        return None
+
+    return os.path.normpath(os.path.join(work_dir, html_value))
+
+
+def new_report_entry(exe_cmd, par_lst, n_before):
+    # a dials.report run by xia2, kept aside (it does not become a node),
+    # n_before: number of steps already read, its owner is one of them
+    input_lst = []
+    for single_par in par_lst:
+        if "=" in single_par and is_output_key(
+            single_par[0:single_par.find("=")]
+        ):
+            continue
+
+        file_name = reversed_find_str(str_in = single_par)
+        if file_name.endswith(".expt") or file_name.endswith(".refl"):
+            input_lst.append(file_name)
+
+    return {
+        "exe_cmd"       :exe_cmd,
+        "par_lst"       :par_lst,
+        "input_lst"     :input_lst,
+        "html_value"    :html_out_value(par_lst),
+        "n_before"      :n_before,
+    }
+
+
+def find_report_owner(report_dict, list_of_commands):
+    # most recent step, before the dials.report, that wrote one of its inputs
+    for cmd_dict in reversed(list_of_commands[0:report_dict["n_before"]]):
+        written_lst = (
+            cmd_dict["expt_for_next_lst"] + cmd_dict["refl_for_next_lst"]
+        )
+        for file_name in report_dict["input_lst"]:
+            if file_name in written_lst:
+                return cmd_dict
+
+    return None
+
+
+def find_html_reports(list_of_commands, report_lst):
+    # must run after find_work_dirs, sets cmd_dict['html_path'] (an HTML
+    # report already on disk for that step) and cmd_dict['html_source']
+    # (the program that wrote it), both None when there is none, then
+    # run_predicts_n_reports runs dials.report for that step, as before
+    for cmd_dict in list_of_commands:
+        cmd_dict["html_path"] = None
+        cmd_dict["html_source"] = None
+        program_name = get_program_name(cmd_dict["exe_cmd"])
+        html_value = html_out_value(cmd_dict["par_lst"])
+        if html_value is None:
+            html_value = OWN_HTML_DEFAULTS.get(program_name)
+
+        if html_value is None or html_value == "":
+            continue
+
+        html_path = html_full_path(html_value, cmd_dict["work_dir"])
+        if html_path is not None and os.path.isfile(html_path):
+            cmd_dict["html_path"] = html_path
+            cmd_dict["html_source"] = program_name
+
+    for report_dict in report_lst:
+        owner_dict = find_report_owner(report_dict, list_of_commands)
+        if owner_dict is None:
+            print("No step found for:", report_dict["par_lst"])
+            continue
+
+        if report_dict["html_value"] is None:
+            html_value = REPORT_COMMAND + ".html"
+
+        else:
+            html_value = report_dict["html_value"]
+
+        if html_value == "":
+            continue
+
+        if (
+            owner_dict["html_source"] is not None
+            and owner_dict["html_source"] != REPORT_COMMAND
+        ):
+            # the report written by the step itself goes first
+            continue
+
+        html_path = html_full_path(html_value, owner_dict["work_dir"])
+        if html_path is not None and os.path.isfile(html_path):
+            # when xia2 reported the same step twice the last one stays
+            owner_dict["html_path"] = html_path
+            owner_dict["html_source"] = REPORT_COMMAND
+
+        else:
+            print("HTML report not found:", html_path)
+
+
 def is_bravais_summary(file_name):
     return file_name == "bravais_summary.json"
 
@@ -610,7 +751,10 @@ def build_reusable_graph_list(
             "_lst_refl_out"         :lst_refl_out,
             "_run_dir"              :cmd_dict["work_dir"],
 
-            "_html_rep"             :None,
+            # an HTML report already written during the xia2 run (by the
+            # step itself or by a dials.report run by xia2), None otherwise,
+            # run_predicts_n_reports uses it instead of running dials.report
+            "_html_rep"             :cmd_dict.get("html_path"),
             "_predic_refl"          :None,
             "log_file_path"         :cmd_dict.get("log_file_path"),
             "number"                :cmd_dict["curr_poss"],
@@ -695,20 +839,47 @@ def run_predicts_n_reports(all_dat = None, arg_in = None, req_obj = None):
         )
         n_broken_pipes += send_line(new_line, req_obj)
 
-        # running HTML report generation
-        rep_lst_dat_in = ["dials.report"]
-        for expt_2_add in cmd_node["_lst_expt_out"]:
-            rep_lst_dat_in.append(expt_2_add)
-
-        for refl_2_add in cmd_node["_lst_refl_out"]:
-            rep_lst_dat_in.append(refl_2_add)
-
         output_html_file = "dials.report_n_" + number_str + ".html"
-        rep_lst_dat_in.append("output.html=" + output_html_file)
-        n_broken_pipes += send_line(str(rep_lst_dat_in) + "\n", req_obj)
-        n_broken_pipes += run_n_spit_out(rep_lst_dat_in, path_to_dir, req_obj)
-
         tmp_html_path = path_to_dir + os.sep + output_html_file
+
+        # if xia2 (or the step itself) already wrote an HTML report for this
+        # step, it is copied (the xia2 run dir might be moved later) instead
+        # of running dials.report, like CmdNode.generate_predict_n_report
+        xia2_html_path = cmd_node.get("_html_rep")
+        cmd_node["_html_rep"] = None
+        copied = False
+        if xia2_html_path is not None and os.path.isfile(xia2_html_path):
+            try:
+                shutil.copy(xia2_html_path, tmp_html_path)
+                copied = True
+                new_line = (
+                    "Report already generated by xia2: " +
+                    str(xia2_html_path) + "\n"
+                )
+
+            except OSError as err:
+                new_line = (
+                    "Failed to copy " + str(xia2_html_path) +
+                    " (" + str(err) + "), running dials.report\n"
+                )
+
+            n_broken_pipes += send_line(new_line, req_obj)
+
+        if not copied:
+            # running HTML report generation
+            rep_lst_dat_in = ["dials.report"]
+            for expt_2_add in cmd_node["_lst_expt_out"]:
+                rep_lst_dat_in.append(expt_2_add)
+
+            for refl_2_add in cmd_node["_lst_refl_out"]:
+                rep_lst_dat_in.append(refl_2_add)
+
+            rep_lst_dat_in.append("output.html=" + output_html_file)
+            n_broken_pipes += send_line(str(rep_lst_dat_in) + "\n", req_obj)
+            n_broken_pipes += run_n_spit_out(
+                rep_lst_dat_in, path_to_dir, req_obj
+            )
+
         if os.path.exists(tmp_html_path):
             cmd_node["_html_rep"] = str(tmp_html_path)
             new_line = "HTML Report ready\n"

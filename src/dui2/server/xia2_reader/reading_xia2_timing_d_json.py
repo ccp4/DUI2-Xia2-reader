@@ -6,7 +6,8 @@ try:
     find_implicit_parent, find_param_parent, print_graph_table,
     export_reusable_graph_list, is_dials_command, find_work_dirs,
     build_reusable_graph_list, run_predicts_n_reports, to_dui2_tree,
-    run_n_spit_out, POSITIONAL_IN, POSITIONAL_OUT,
+    run_n_spit_out, is_report_command, new_report_entry, find_html_reports,
+    POSITIONAL_IN, POSITIONAL_OUT,
 )
 
 except ModuleNotFoundError:
@@ -15,7 +16,8 @@ except ModuleNotFoundError:
     find_implicit_parent, find_param_parent, print_graph_table,
     export_reusable_graph_list, is_dials_command, find_work_dirs,
     build_reusable_graph_list, run_predicts_n_reports, to_dui2_tree,
-    run_n_spit_out, POSITIONAL_IN, POSITIONAL_OUT,
+    run_n_spit_out, is_report_command, new_report_entry, find_html_reports,
+    POSITIONAL_IN, POSITIONAL_OUT,
 )
 
 
@@ -221,9 +223,17 @@ def get_list_of_commands(path_in, bigger_lin_in = 0):
     json_file.close()
 
     list_of_commands = []
+    # dials.report runs, their HTML goes to the step whose output they read
+    report_lst = []
     for entry in entries_lst:
         exe_cmd, par_lst = split_cmd_line(entry["command"])
-        if not is_dials_command(exe_cmd) or exe_cmd == "dials.report":
+        if is_report_command(exe_cmd):
+            report_lst.append(
+                new_report_entry(exe_cmd, par_lst, len(list_of_commands))
+            )
+            continue
+
+        if not is_dials_command(exe_cmd):
             continue
 
         (
@@ -254,6 +264,7 @@ def get_list_of_commands(path_in, bigger_lin_in = 0):
 
     find_work_dirs(list_of_commands)
     find_log_files(list_of_commands)
+    find_html_reports(list_of_commands, report_lst)
 
     # node number (curr_poss) -> command dict, numbers start at bigger_lin_in
     cmd_by_poss = {}
