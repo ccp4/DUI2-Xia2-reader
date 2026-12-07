@@ -325,6 +325,16 @@ class ImportWidget(QWidget):
         )
         self.imp_extra_txt = QLineEdit()
         self.open_butt = QPushButton("\n  Browse images  \n")
+        self.open_butt.setToolTip(
+            " Choose a directory to launch: \n" +
+            "\n    dials.import [this directory] \n"
+        )
+        self.xia2_butt = QPushButton("\n  Run and read Xia2  \n")
+        self.xia2_butt.setToolTip(
+            "Choose a directory to launch:" +
+            "\n    xia2 --integrate [this directory] \n" +
+            " \nSame as menu entry: Run and read Xia2"
+        )
 
         self.open_rad_butt_hbox = QHBoxLayout()
         group1 = QButtonGroup(self)
@@ -366,6 +376,7 @@ class ImportWidget(QWidget):
 
         self.open_diag_hbox = QHBoxLayout()
         self.open_diag_hbox.addWidget(self.open_butt)
+        self.open_diag_hbox.addWidget(self.xia2_butt)
         #self.open_diag_hbox.addLayout(self.diag_rad_butt_vbox)
         self.main_vbox.addLayout(self.open_diag_hbox)
 

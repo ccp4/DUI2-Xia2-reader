@@ -694,6 +694,9 @@ class MainObject(QObject):
         self.window.actionRun_and_read_Xia2.triggered.connect(
             self.Xia2_execution
         )
+        self.imp_widg.xia2_butt.clicked.connect(
+            self.window.actionRun_and_read_Xia2.trigger
+        )
 
         self.window.actionExit.triggered.connect(self.exit_triggered)
         self.window.actionBright_on_off.triggered.connect(
