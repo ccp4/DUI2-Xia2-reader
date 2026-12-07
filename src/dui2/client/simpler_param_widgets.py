@@ -309,17 +309,30 @@ class BigButton(QPushButton):
         super(BigButton, self).__init__()
         self.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Expanding)
         self.inner_vbox = QVBoxLayout(self)
+        self.title_label = None
         if title != "":
-            title_label = QLabel(title)
+            self.title_label = QLabel(title)
             sys_font = QFont()
-            title_label.setFont(
+            self.title_label.setFont(
                 QFont(
                     sys_font.family(), sys_font.pointSize() + 2, QFont.Bold
                 )
             )
             self.inner_vbox.addWidget(
-                title_label, alignment = Qt.AlignTop | Qt.AlignHCenter
+                self.title_label, alignment = Qt.AlignTop | Qt.AlignHCenter
             )
+
+    def set_inner_enabled(self, enabled):
+        """
+            Greys out (or back in) every widget placed inside this big
+            button, except its title, the big button itself stays
+            enabled so it can still be clicked
+        """
+        for widg in self.findChildren(
+            QWidget, options = Qt.FindDirectChildrenOnly
+        ):
+            if widg is not self.title_label:
+                widg.setEnabled(enabled)
 
 
 class ImportWidget(QWidget):
@@ -431,6 +444,18 @@ class ImportWidget(QWidget):
         self.big_butt_hbox.setStretchFactor(self.dials_big_butt, 3)
         self.big_butt_hbox.setStretchFactor(self.xia2_big_butt, 2)
         self.setLayout(self.big_butt_hbox)
+
+        # clicking one big button greys out the contents of the other one
+        self.dials_big_butt.clicked.connect(self.dials_big_butt_clicked)
+        self.xia2_big_butt.clicked.connect(self.xia2_big_butt_clicked)
+
+    def dials_big_butt_clicked(self):
+        self.dials_big_butt.set_inner_enabled(True)
+        self.xia2_big_butt.set_inner_enabled(False)
+
+    def xia2_big_butt_clicked(self):
+        self.xia2_big_butt.set_inner_enabled(True)
+        self.dials_big_butt.set_inner_enabled(False)
 
     def set_selection(self, str_select, isdir):
         logging.info("isdir(set_selection) =" + str(isdir))
