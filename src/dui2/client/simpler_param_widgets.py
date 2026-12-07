@@ -300,6 +300,28 @@ class Xia2ImportWidget(QWidget):
         )
         #self.reset_pars()
 
+class BigButton(QPushButton):
+    """
+        A big QPushButton that holds other widgets inside it, through its
+        own layout, clicking on any empty area of it emits << clicked >>
+    """
+    def __init__(self, title = ""):
+        super(BigButton, self).__init__()
+        self.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Expanding)
+        self.inner_vbox = QVBoxLayout(self)
+        if title != "":
+            title_label = QLabel(title)
+            sys_font = QFont()
+            title_label.setFont(
+                QFont(
+                    sys_font.family(), sys_font.pointSize() + 2, QFont.Bold
+                )
+            )
+            self.inner_vbox.addWidget(
+                title_label, alignment = Qt.AlignTop | Qt.AlignHCenter
+            )
+
+
 class ImportWidget(QWidget):
     """
         This widget behaves differently from most of the other  << simple >>
@@ -376,7 +398,6 @@ class ImportWidget(QWidget):
 
         self.open_diag_hbox = QHBoxLayout()
         self.open_diag_hbox.addWidget(self.open_butt)
-        self.open_diag_hbox.addWidget(self.xia2_butt)
         #self.open_diag_hbox.addLayout(self.diag_rad_butt_vbox)
         self.main_vbox.addLayout(self.open_diag_hbox)
 
@@ -393,7 +414,23 @@ class ImportWidget(QWidget):
         self.main_vbox.addWidget(self.imp_extra_txt)
 
         self.main_vbox.addStretch()
-        self.setLayout(self.main_vbox)
+
+        # left big button: everything needed for << dials.import >>
+        self.dials_big_butt = BigButton("DIALS import")
+        self.dials_big_butt.inner_vbox.addLayout(self.main_vbox)
+
+        # right big button: the << Run and read Xia2 >> button
+        self.xia2_big_butt = BigButton("Xia2")
+        self.xia2_big_butt.inner_vbox.addStretch()
+        self.xia2_big_butt.inner_vbox.addWidget(self.xia2_butt)
+        self.xia2_big_butt.inner_vbox.addStretch()
+
+        self.big_butt_hbox = QVBoxLayout()
+        self.big_butt_hbox.addWidget(self.dials_big_butt)
+        self.big_butt_hbox.addWidget(self.xia2_big_butt)
+        self.big_butt_hbox.setStretchFactor(self.dials_big_butt, 3)
+        self.big_butt_hbox.setStretchFactor(self.xia2_big_butt, 2)
+        self.setLayout(self.big_butt_hbox)
 
     def set_selection(self, str_select, isdir):
         logging.info("isdir(set_selection) =" + str(isdir))
