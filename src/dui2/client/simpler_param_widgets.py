@@ -504,7 +504,6 @@ class ImportWidget(QWidget):
     def set_selection(self, str_select, isdir):
         logging.info("isdir(set_selection) =" + str(isdir))
 
-
         if str_select != "":
             self.dir_selected = isdir
             if self.dir_selected:
