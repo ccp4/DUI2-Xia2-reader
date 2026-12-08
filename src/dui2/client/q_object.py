@@ -694,9 +694,6 @@ class MainObject(QObject):
         self.window.actionRun_and_read_Xia2.triggered.connect(
             self.Xia2_execution
         )
-        self.imp_widg.xia2_butt.clicked.connect(
-            self.window.actionRun_and_read_Xia2.trigger
-        )
 
         self.window.actionExit.triggered.connect(self.exit_triggered)
         self.window.actionBright_on_off.triggered.connect(
@@ -1659,6 +1656,13 @@ class MainObject(QObject):
             self.r_index_widg.opt_clicked(self.best_rd_idx_opt, 1)
 
     def request_launch(self):
+        #TODO: consider adding a << xia2 >> command with memory and all
+        if self.curr_widg_key == "import" and self.imp_widg.xia2_mode:
+            # the << Xia2 >> side of the import widget is active, so
+            # << Run >> launches << xia2 --integrate >> on its directory
+            self.launch_xia2_from_import()
+            return
+
         cmd_lst = self.new_node.get_full_command_list()
         lst_of_node_str = self.new_node.parent_node_lst
         cmd = {"nod_lst": lst_of_node_str, "cmd_lst": cmd_lst}
@@ -1748,8 +1752,29 @@ class MainObject(QObject):
         )
         self.check_nxt_btn()
 
+    def launch_xia2_from_import(self):
+        xia2_dir = self.imp_widg.get_xia2_dir()
+        if xia2_dir == "":
+            print("\n no directory selected for Xia2, nothing to run \n")
+            logging.info("no directory selected for Xia2, nothing to run")
+            return
+
+        self.run_xia2 = True
+        self.xia2_read_go(xia2_dir)
+
     def Xia2_execution(self):
-        self.read_Xia2(run_xia2 = True)
+        if(
+            self.curr_widg_key == "import" and self.new_node is not None
+            and self.new_node.number == self.curr_nod_num
+        ):
+            # a green import node is waiting: same path as the Xia2 button
+            # (browse now, then the user clicks << Run >>)
+            self.imp_widg.open_xia2_dir_widget()
+
+        else:
+            # no green import node to hang from, old behaviour:
+            # browse and run straight away
+            self.read_Xia2(run_xia2 = True)
 
     def read_Xia2(self, run_xia2 = False):
         self.run_xia2 = run_xia2

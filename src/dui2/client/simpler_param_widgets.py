@@ -347,6 +347,10 @@ class ImportWidget(QWidget):
         super(ImportWidget, self).__init__()
         self.do_emit = True
         self.dir_selected = None
+        # True when the << Xia2 >> big button is the active one, then the
+        # << Run >> button launches << xia2 --integrate >> instead of
+        # << dials.import >>
+        self.xia2_mode = False
         self.runner_handler = parent
         data_init = IniData()
         self.run_local = data_init.get_if_local()
@@ -364,12 +368,14 @@ class ImportWidget(QWidget):
             " Choose a directory to launch: \n" +
             "\n    dials.import [this directory] \n"
         )
-        self.xia2_butt = QPushButton("\n  Run and read Xia2  \n")
+        self.xia2_dir_txt = QLineEdit()
+        self.xia2_dir_txt.setPlaceholderText("Directory with images")
+        self.xia2_butt = QPushButton("\n  Browse images directory  \n")
         self.xia2_butt.setToolTip(
-            "Choose a directory to launch:" +
-            "\n    xia2 --integrate [this directory] \n" +
-            " \nSame as menu entry: Run and read Xia2"
+            " Choose a directory, then click << Run >> to launch: \n" +
+            "\n    xia2 --integrate [this directory] \n"
         )
+        self.xia2_butt.clicked.connect(self.open_xia2_dir_widget)
 
         self.open_rad_butt_hbox = QHBoxLayout()
         group1 = QButtonGroup(self)
@@ -435,6 +441,7 @@ class ImportWidget(QWidget):
         # right big button: the << Run and read Xia2 >> button
         self.xia2_big_butt = BigButton("Xia2")
         self.xia2_big_butt.inner_vbox.addStretch()
+        self.xia2_big_butt.inner_vbox.addWidget(self.xia2_dir_txt)
         self.xia2_big_butt.inner_vbox.addWidget(self.xia2_butt)
         self.xia2_big_butt.inner_vbox.addStretch()
 
@@ -448,14 +455,51 @@ class ImportWidget(QWidget):
         # clicking one big button greys out the contents of the other one
         self.dials_big_butt.clicked.connect(self.dials_big_butt_clicked)
         self.xia2_big_butt.clicked.connect(self.xia2_big_butt_clicked)
+        self.dials_big_butt_clicked()
 
     def dials_big_butt_clicked(self):
+        self.xia2_mode = False
         self.dials_big_butt.set_inner_enabled(True)
         self.xia2_big_butt.set_inner_enabled(False)
 
     def xia2_big_butt_clicked(self):
+        self.xia2_mode = True
         self.xia2_big_butt.set_inner_enabled(True)
         self.dials_big_butt.set_inner_enabled(False)
+
+    def get_xia2_dir(self):
+        return str(self.xia2_dir_txt.text()).strip()
+
+    def set_xia2_dir(self, str_select, isdir = True):
+        if str_select != "":
+            self.xia2_dir_txt.setText(str_select)
+
+        else:
+            logging.info("no Xia2 directory selected ( canceled? )")
+
+    def open_xia2_dir_widget(self):
+        self.xia2_big_butt_clicked()
+        cmd = {"nod_lst":"", "cmd_str":["dir_path"]}
+        lst_req = get_req_json_dat(
+            params_in = cmd, main_handler = self.runner_handler
+        )
+        dic_str = lst_req.result_out()
+        path_serv_limit = str(dic_str[0])
+        str_already_there = self.get_xia2_dir()
+        if str_already_there != "" and path_serv_limit in str_already_there:
+            init_path = str_already_there
+
+        else:
+            init_path = path_serv_limit
+
+        self.open_widget = FileBrowser(
+            parent = self, path_ini = init_path,
+            limit_path = path_serv_limit, only_dir = True,
+            runner_handler = self.runner_handler,
+            wind_titl = "Open IMGs Directory for Xia2"
+        )
+        self.open_widget.resize(self.open_widget.size() * 2)
+        self.open_widget.select_done.connect(self.set_xia2_dir)
 
     def set_selection(self, str_select, isdir):
         logging.info("isdir(set_selection) =" + str(isdir))
@@ -530,6 +574,8 @@ class ImportWidget(QWidget):
         self.dist_text_in.setText("Auto")
         self.check_shadow.setChecked(False)
         self.rad_but_img_file.setChecked(True)
+        self.xia2_dir_txt.setText("")
+        self.dials_big_butt_clicked()
         self.do_emit = True
 
     def set_ed_pars(self):
