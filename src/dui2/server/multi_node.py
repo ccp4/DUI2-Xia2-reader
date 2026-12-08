@@ -564,14 +564,15 @@ class CmdNode(object):
 
     def run_xia2_read(
         self, req_obj = None, run_xia2_dir_path = None,
-        bigger_lin = None, run_xia2 = False
+        bigger_lin = None, run_xia2 = False, xia2_pars = None
     ):
         add_log_line("   ...   run_xia2_read Start \n", req_obj)
 
         if run_xia2:
             return_list = run_n_get_tree(
                 path_to_xia2_run_dir = run_xia2_dir_path,
-                bigger_lin_from_dui2 = bigger_lin, req_obj = req_obj
+                bigger_lin_from_dui2 = bigger_lin, req_obj = req_obj,
+                xia2_pars = xia2_pars
             )
 
         else:
@@ -848,6 +849,15 @@ class Runner(object):
                         ):
                             run_xia2 = True
 
+                    # anything after [ << read_xia2_debug >>, path ] that is
+                    # not << run_xia2=... >> is an extra parameter for
+                    # << xia2 --integrate >>, e.g.: reverse_phi=True
+                    xia2_pars = []
+                    for cmd_elem in unalias_cmd_lst[2:]:
+                        for single_par in cmd_elem:
+                            if not single_par.startswith("run_xia2"):
+                                xia2_pars.append(single_par)
+
                     try:
                         req_obj.send_response(201)
                         req_obj.send_header("Content-type", "text/plain")
@@ -891,7 +901,7 @@ class Runner(object):
                             req_obj = req_obj,
                             run_xia2_dir_path = xia2_debug_dir_path,
                             bigger_lin = xia2_node.number,
-                            run_xia2 = run_xia2
+                            run_xia2 = run_xia2, xia2_pars = xia2_pars
                         )
 
                         self._extend_node_list(return_list)

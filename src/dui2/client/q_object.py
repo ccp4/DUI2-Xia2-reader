@@ -1760,7 +1760,7 @@ class MainObject(QObject):
             return
 
         self.run_xia2 = True
-        self.xia2_read_go(xia2_dir)
+        self.xia2_read_go(xia2_dir, xia2_pars = self.imp_widg.get_xia2_pars())
 
     def Xia2_execution(self):
         if(
@@ -1793,7 +1793,7 @@ class MainObject(QObject):
         self.open_widget.resize(self.open_widget.size() * 2)
         self.open_widget.select_done.connect(self.xia2_read_go)
 
-    def xia2_read_go(self, ini_dir_path, is_dir = True):
+    def xia2_read_go(self, ini_dir_path, is_dir = True, xia2_pars = None):
         print("\n picked: ", ini_dir_path, " for reading xia2 debug file \n")
         cmd = {
             "nod_lst":"", "cmd_lst":[
@@ -1801,6 +1801,9 @@ class MainObject(QObject):
                 ini_dir_path, "run_xia2=" + str(self.run_xia2)
             ]
         }
+        if self.run_xia2 and xia2_pars:
+            # extra parameters for << xia2 --integrate >>, one per element
+            cmd["cmd_lst"].extend(xia2_pars)
 
         try:
             self.do_load_html.reset_lst_html()

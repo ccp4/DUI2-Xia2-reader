@@ -316,14 +316,18 @@ def get_list_of_commands(path_in, bigger_lin_in = 0):
 
 
 def run_n_get_tree(
-    path_to_xia2_run_dir = None, bigger_lin_from_dui2 = None, req_obj = None
+    path_to_xia2_run_dir = None, bigger_lin_from_dui2 = None, req_obj = None,
+    xia2_pars = None
 ):
+    # xia2_pars: extra parameters, e.g.: ["reverse_phi=True"]
+    if xia2_pars is None:
+        xia2_pars = []
 
     dir_2_change = os.getcwd()
     run_n_spit_out(
         [
             "xia2", "--integrate", "--timing", path_to_xia2_run_dir
-        ], dir_2_change, req_obj
+        ] + list(xia2_pars), dir_2_change, req_obj
     )
 
     ended_str = os.sep + "xia2-timing.json"

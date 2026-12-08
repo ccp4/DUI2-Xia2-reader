@@ -377,6 +377,16 @@ class ImportWidget(QWidget):
         )
         self.xia2_butt.clicked.connect(self.open_xia2_dir_widget)
 
+        # extra parameters for << xia2 --integrate >>, same idea as
+        # << check_rot_axs >> + << imp_extra_txt >> on the DIALS side
+        self.check_xia2_rev_phi = QCheckBox("Reverse phi")
+        self.check_xia2_rev_phi.stateChanged.connect(self.xia2_rev_phi_changed)
+        self.xia2_extra_txt = QLineEdit()
+        self.xia2_extra_txt.setToolTip(
+            " Extra parameters for: \n" +
+            "\n    xia2 --integrate [directory] [these parameters] \n"
+        )
+
         self.open_rad_butt_hbox = QHBoxLayout()
         group1 = QButtonGroup(self)
 
@@ -444,6 +454,11 @@ class ImportWidget(QWidget):
         self.xia2_big_butt.inner_vbox.addWidget(self.xia2_dir_txt)
         self.xia2_big_butt.inner_vbox.addWidget(self.xia2_butt)
         self.xia2_big_butt.inner_vbox.addStretch()
+        self.xia2_small_hbox = QHBoxLayout()
+        self.xia2_small_hbox.addWidget(self.check_xia2_rev_phi)
+        self.xia2_small_hbox.addStretch()
+        self.xia2_big_butt.inner_vbox.addLayout(self.xia2_small_hbox)
+        self.xia2_big_butt.inner_vbox.addWidget(self.xia2_extra_txt)
 
         self.big_butt_hbox = QVBoxLayout()
         self.big_butt_hbox.addWidget(self.dials_big_butt)
@@ -469,6 +484,22 @@ class ImportWidget(QWidget):
 
     def get_xia2_dir(self):
         return str(self.xia2_dir_txt.text()).strip()
+
+    def get_xia2_pars(self):
+        # e.g.: ["reverse_phi=True"]
+        return str(self.xia2_extra_txt.text()).split()
+
+    def xia2_rev_phi_changed(self, stat):
+        logging.info("xia2_rev_phi_changed, stat:" + str(stat))
+        if int(stat) == 2:
+            self.add_extra_param(
+                "reverse_phi=True", line_edit = self.xia2_extra_txt
+            )
+
+        else:
+            self.remove_one_param(
+                "reverse_phi", line_edit = self.xia2_extra_txt
+            )
 
     def set_xia2_dir(self, str_select, isdir = True):
         if str_select != "":
@@ -574,6 +605,8 @@ class ImportWidget(QWidget):
         self.check_shadow.setChecked(False)
         self.rad_but_img_file.setChecked(True)
         self.xia2_dir_txt.setText("")
+        self.check_xia2_rev_phi.setChecked(False)
+        self.xia2_extra_txt.setText("")
         self.dials_big_butt_clicked()
         self.do_emit = True
 
@@ -636,8 +669,12 @@ class ImportWidget(QWidget):
         else:
             self.remove_one_param("dynamic_shadowing")
 
-    def add_extra_param(self, par_str):
-        ini_txt = str(self.imp_extra_txt.text())
+    def add_extra_param(self, par_str, line_edit = None):
+        # << line_edit >> is << imp_extra_txt >> (DIALS side) by default
+        if line_edit is None:
+            line_edit = self.imp_extra_txt
+
+        ini_txt = str(line_edit.text())
         mid_txt = ini_txt + " " + par_str
         if mid_txt[0] == " ":
             end_txt = mid_txt[1:]
@@ -645,10 +682,13 @@ class ImportWidget(QWidget):
         else:
             end_txt = mid_txt
 
-        self.imp_extra_txt.setText(end_txt)
+        line_edit.setText(end_txt)
 
-    def remove_one_param(self, par_str):
-        ini_txt = str(self.imp_extra_txt.text())
+    def remove_one_param(self, par_str, line_edit = None):
+        if line_edit is None:
+            line_edit = self.imp_extra_txt
+
+        ini_txt = str(line_edit.text())
         lst_pars_ini = ini_txt.split(" ")
         lst_par_end = []
         for par in lst_pars_ini:
@@ -656,7 +696,7 @@ class ImportWidget(QWidget):
                 lst_par_end.append(par)
 
         end_txt = " ".join(lst_par_end)
-        self.imp_extra_txt.setText(end_txt)
+        line_edit.setText(end_txt)
 
     def update_all_pars(self, tup_lst_pars):
         logging.info(
