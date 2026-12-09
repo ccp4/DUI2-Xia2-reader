@@ -300,56 +300,24 @@ class Xia2ImportWidget(QWidget):
         )
         #self.reset_pars()
 
-class BigButton(QPushButton):
-    """
-        A big QPushButton that holds other widgets inside it, through its
-        own layout, clicking on any empty area of it emits << clicked >>
-    """
-    def __init__(self, title = ""):
-        super(BigButton, self).__init__()
-        self.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Expanding)
-        self.inner_vbox = QVBoxLayout(self)
-        self.title_label = None
-        if title != "":
-            self.title_label = QLabel(title)
-            sys_font = QFont()
-            self.title_label.setFont(
-                QFont(
-                    sys_font.family(), sys_font.pointSize() + 2, QFont.Bold
-                )
-            )
-            self.inner_vbox.addWidget(
-                self.title_label, alignment = Qt.AlignTop | Qt.AlignHCenter
-            )
-
-    def set_inner_enabled(self, enabled):
-        """
-            Greys out (or back in) every widget placed inside this big
-            button, except its title, the big button itself stays
-            enabled so it can still be clicked
-        """
-        for widg in self.findChildren(
-            QWidget, options = Qt.FindDirectChildrenOnly
-        ):
-            if widg is not self.title_label:
-                widg.setEnabled(enabled)
-
-
 class ImportWidget(QWidget):
     """
         This widget behaves differently from most of the other  << simple >>
         parameter widgets, every time the user changes a parameter DUI should
         refresh all parameter since there are some parameter that exclude
         others
+
+        The same path (and extra parameters) can be used to run:
+            dials.import [path]   or   xia2 --integrate [path]
+        depending on the << run mode >> radio buttons
     """
     all_items_changed = Signal(list)
     def __init__(self, parent = None):
         super(ImportWidget, self).__init__()
         self.do_emit = True
         self.dir_selected = None
-        # True when the << Xia2 >> big button is the active one, then the
-        # << Run >> button launches << xia2 --integrate >> instead of
-        # << dials.import >>
+        # True when << xia2 --integrate >> is the chosen run mode, then the
+        # << Run >> button launches it instead of << dials.import >>
         self.xia2_mode = False
         self.runner_handler = parent
         data_init = IniData()
@@ -364,28 +332,19 @@ class ImportWidget(QWidget):
         )
         self.imp_extra_txt = QLineEdit()
         self.open_butt = QPushButton("\n  Browse images  \n")
-        self.open_butt.setToolTip(
-            " Choose a directory to launch: \n" +
-            "\n    dials.import [this directory] \n"
-        )
-        self.xia2_dir_txt = QLineEdit()
-        self.xia2_dir_txt.setPlaceholderText("Directory with images")
-        self.xia2_butt = QPushButton("\n  Browse images directory  \n")
-        self.xia2_butt.setToolTip(
-            " Choose a directory, then click << Run >> to launch: \n" +
-            "\n    xia2 --integrate [this directory] \n"
-        )
-        self.xia2_butt.clicked.connect(self.open_xia2_dir_widget)
 
-        # extra parameters for << xia2 --integrate >>, same idea as
-        # << check_rot_axs >> + << imp_extra_txt >> on the DIALS side
-        self.check_xia2_rev_phi = QCheckBox("Reverse phi")
-        self.check_xia2_rev_phi.stateChanged.connect(self.xia2_rev_phi_changed)
-        self.xia2_extra_txt = QLineEdit()
-        self.xia2_extra_txt.setToolTip(
-            " Extra parameters for: \n" +
-            "\n    xia2 --integrate [directory] [these parameters] \n"
-        )
+        # run mode: << dials.import >> or << xia2 --integrate >>
+        self.run_mode_hbox = QHBoxLayout()
+        group0 = QButtonGroup(self)
+        self.rad_but_dials = QRadioButton("dials.import")
+        self.rad_but_xia2 = QRadioButton("xia2 --integrate")
+        group0.addButton(self.rad_but_dials)
+        group0.addButton(self.rad_but_xia2)
+        self.run_mode_hbox.addWidget(self.rad_but_dials)
+        self.run_mode_hbox.addWidget(self.rad_but_xia2)
+        self.run_mode_hbox.addStretch()
+        self.rad_but_dials.setChecked(True)
+        self.rad_but_xia2.toggled.connect(self.run_mode_changed)
 
         self.open_rad_butt_hbox = QHBoxLayout()
         group1 = QButtonGroup(self)
@@ -422,6 +381,7 @@ class ImportWidget(QWidget):
         self.check_shadow.stateChanged.connect(self.shadow_changed)
 
         self.main_vbox = QVBoxLayout()
+        self.main_vbox.addLayout(self.run_mode_hbox)
         self.main_vbox.addLayout(self.open_rad_butt_hbox)
         self.main_vbox.addWidget(self.imp_txt)
 
@@ -443,94 +403,51 @@ class ImportWidget(QWidget):
         self.main_vbox.addWidget(self.imp_extra_txt)
 
         self.main_vbox.addStretch()
+        self.setLayout(self.main_vbox)
+        self.set_tool_tips()
 
-        # left big button: everything needed for << dials.import >>
-        self.dials_big_butt = BigButton("DIALS import")
-        self.dials_big_butt.inner_vbox.addLayout(self.main_vbox)
+    def set_tool_tips(self):
+        if self.xia2_mode:
+            run_str = "xia2 --integrate"
 
-        # right big button: the << Run and read Xia2 >> button
-        self.xia2_big_butt = BigButton("Xia2")
-        self.xia2_big_butt.inner_vbox.addStretch()
-        self.xia2_big_butt.inner_vbox.addWidget(self.xia2_dir_txt)
-        self.xia2_big_butt.inner_vbox.addWidget(self.xia2_butt)
-        self.xia2_big_butt.inner_vbox.addStretch()
-        self.xia2_small_hbox = QHBoxLayout()
-        self.xia2_small_hbox.addWidget(self.check_xia2_rev_phi)
-        self.xia2_small_hbox.addStretch()
-        self.xia2_big_butt.inner_vbox.addLayout(self.xia2_small_hbox)
-        self.xia2_big_butt.inner_vbox.addWidget(self.xia2_extra_txt)
+        else:
+            run_str = "dials.import"
 
-        self.big_butt_hbox = QVBoxLayout()
-        self.big_butt_hbox.addWidget(self.dials_big_butt)
-        self.big_butt_hbox.addWidget(self.xia2_big_butt)
-        self.big_butt_hbox.setStretchFactor(self.dials_big_butt, 3)
-        self.big_butt_hbox.setStretchFactor(self.xia2_big_butt, 2)
-        self.setLayout(self.big_butt_hbox)
+        self.open_butt.setToolTip(
+            " Choose images to launch: \n" +
+            "\n    " + run_str + " [path] \n" +
+            "\n after clicking << Run >> "
+        )
+        self.imp_extra_txt.setToolTip(
+            " Extra parameters for: \n" +
+            "\n    " + run_str + " [path] [these parameters] \n"
+        )
 
-        # clicking one big button greys out the contents of the other one
-        self.dials_big_butt.clicked.connect(self.dials_big_butt_clicked)
-        self.xia2_big_butt.clicked.connect(self.xia2_big_butt_clicked)
-        self.dials_big_butt_clicked()
+    def run_mode_changed(self, xia2_checked):
+        # xia2 runs on a directory and has no equivalent to << distance >>
+        # or << dynamic_shadowing >>, << Invert rotation axis >> becomes
+        # << reverse_phi=True >>
+        self.xia2_mode = bool(xia2_checked)
+        if self.xia2_mode:
+            self.rad_but_directory.setChecked(True)
 
-    def dials_big_butt_clicked(self):
-        self.xia2_mode = False
-        self.dials_big_butt.set_inner_enabled(True)
-        self.xia2_big_butt.set_inner_enabled(False)
+        self.rad_but_img_file.setEnabled(not self.xia2_mode)
+        self.rad_but_template.setEnabled(not self.xia2_mode)
+        self.dist_text_in.setEnabled(not self.xia2_mode)
+        self.check_shadow.setEnabled(not self.xia2_mode)
 
-    def xia2_big_butt_clicked(self):
-        self.xia2_mode = True
-        self.xia2_big_butt.set_inner_enabled(True)
-        self.dials_big_butt.set_inner_enabled(False)
+        self.dist_text_in.setText("Auto")
+        self.check_shadow.setChecked(False)
+        self.imp_extra_txt.setText("")
+        self.rot_axs_changed()
+        self.set_tool_tips()
 
     def get_xia2_dir(self):
-        return str(self.xia2_dir_txt.text()).strip()
+        return str(self.imp_txt.text()).strip()
 
     def get_xia2_pars(self):
         # e.g.: ["reverse_phi=True"]
-        return str(self.xia2_extra_txt.text()).split()
-
-    def xia2_rev_phi_changed(self, stat):
-        logging.info("xia2_rev_phi_changed, stat:" + str(stat))
-        if int(stat) == 2:
-            self.add_extra_param(
-                "reverse_phi=True", line_edit = self.xia2_extra_txt
-            )
-
-        else:
-            self.remove_one_param(
-                "reverse_phi", line_edit = self.xia2_extra_txt
-            )
-
-    def set_xia2_dir(self, str_select, isdir = True):
-        if str_select != "":
-            self.xia2_dir_txt.setText(str_select)
-
-        else:
-            logging.info("no Xia2 directory selected ( canceled? )")
-
-    def open_xia2_dir_widget(self):
-        self.xia2_big_butt_clicked()
-        cmd = {"nod_lst":"", "cmd_str":["dir_path"]}
-        lst_req = get_req_json_dat(
-            params_in = cmd, main_handler = self.runner_handler
-        )
-        dic_str = lst_req.result_out()
-        path_serv_limit = str(dic_str[0])
-        str_already_there = self.get_xia2_dir()
-        if str_already_there != "" and path_serv_limit in str_already_there:
-            init_path = str_already_there
-
-        else:
-            init_path = path_serv_limit
-
-        self.open_widget = FileBrowser(
-            parent = self, path_ini = init_path,
-            limit_path = path_serv_limit, only_dir = True,
-            runner_handler = self.runner_handler,
-            wind_titl = "Open IMGs Directory for Xia2"
-        )
-        self.open_widget.resize(self.open_widget.size() * 2)
-        self.open_widget.select_done.connect(self.set_xia2_dir)
+        return str(self.imp_extra_txt.text()).split()
 
     def set_selection(self, str_select, isdir):
         logging.info("isdir(set_selection) =" + str(isdir))
@@ -603,11 +520,8 @@ class ImportWidget(QWidget):
         self.check_rot_axs.setChecked(False)
         self.dist_text_in.setText("Auto")
         self.check_shadow.setChecked(False)
+        self.rad_but_dials.setChecked(True)
         self.rad_but_img_file.setChecked(True)
-        self.xia2_dir_txt.setText("")
-        self.check_xia2_rev_phi.setChecked(False)
-        self.xia2_extra_txt.setText("")
-        self.dials_big_butt_clicked()
         self.do_emit = True
 
     def set_ed_pars(self):
@@ -639,13 +553,16 @@ class ImportWidget(QWidget):
         if self.do_emit:
             self.all_items_changed.emit([lst_par])
 
-    def rot_axs_changed(self, stat):
+    def rot_axs_changed(self, stat = None):
         logging.info("rot_axs_changed, stat:" + str(stat))
-        if int(stat) == 2:
-            self.add_extra_param("invert_rotation_axis=True")
+        self.remove_one_param("invert_rotation_axis")
+        self.remove_one_param("reverse_phi")
+        if self.check_rot_axs.isChecked():
+            if self.xia2_mode:
+                self.add_extra_param("reverse_phi=True")
 
-        else:
-            self.remove_one_param("invert_rotation_axis")
+            else:
+                self.add_extra_param("invert_rotation_axis=True")
 
     def dist_changed(self, stat):
         try:
@@ -669,12 +586,8 @@ class ImportWidget(QWidget):
         else:
             self.remove_one_param("dynamic_shadowing")
 
-    def add_extra_param(self, par_str, line_edit = None):
-        # << line_edit >> is << imp_extra_txt >> (DIALS side) by default
-        if line_edit is None:
-            line_edit = self.imp_extra_txt
-
-        ini_txt = str(line_edit.text())
+    def add_extra_param(self, par_str):
+        ini_txt = str(self.imp_extra_txt.text())
         mid_txt = ini_txt + " " + par_str
         if mid_txt[0] == " ":
             end_txt = mid_txt[1:]
@@ -682,13 +595,10 @@ class ImportWidget(QWidget):
         else:
             end_txt = mid_txt
 
-        line_edit.setText(end_txt)
+        self.imp_extra_txt.setText(end_txt)
 
-    def remove_one_param(self, par_str, line_edit = None):
-        if line_edit is None:
-            line_edit = self.imp_extra_txt
-
-        ini_txt = str(line_edit.text())
+    def remove_one_param(self, par_str):
+        ini_txt = str(self.imp_extra_txt.text())
         lst_pars_ini = ini_txt.split(" ")
         lst_par_end = []
         for par in lst_pars_ini:
@@ -696,7 +606,7 @@ class ImportWidget(QWidget):
                 lst_par_end.append(par)
 
         end_txt = " ".join(lst_par_end)
-        line_edit.setText(end_txt)
+        self.imp_extra_txt.setText(end_txt)
 
     def update_all_pars(self, tup_lst_pars):
         logging.info(

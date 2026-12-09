@@ -1767,9 +1767,11 @@ class MainObject(QObject):
             self.curr_widg_key == "import" and self.new_node is not None
             and self.new_node.number == self.curr_nod_num
         ):
-            # a green import node is waiting: same path as the Xia2 button
-            # (browse now, then the user clicks << Run >>)
-            self.imp_widg.open_xia2_dir_widget()
+            # a green import node is waiting: switch the import widget to
+            # << xia2 --integrate >> mode and browse, then the user clicks
+            # << Run >>
+            self.imp_widg.rad_but_xia2.setChecked(True)
+            self.imp_widg.open_dir_widget()
 
         else:
             # no green import node to hang from, old behaviour:
