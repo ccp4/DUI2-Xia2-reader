@@ -108,16 +108,6 @@ class PathButtons(QWidget):
         self.lst_butt = []
         self.main_h_lay.addStretch()
         self.setLayout(self.main_h_lay)
-
-        dir_path = os.path.dirname(os.path.abspath(__file__))
-
-        old_2_replace = '''
-        self._root_icon = QIcon()
-        root_icon_path = dir_path + os.sep + "resources" \
-        + os.sep + "root.png"
-        self._root_icon.addFile(root_icon_path, mode = QIcon.Normal)
-        '''
-
         self._root_icon = self.style().standardIcon(
             getattr(QStyle, "SP_ComputerIcon")
         )
@@ -152,7 +142,7 @@ class PathButtons(QWidget):
 
         parent_dir_path = None
 
-        for dir_name in new_list[:-1]:
+        for posit, dir_name in enumerate(new_list):
             new_butt = QPushButton(dir_name)
             if dir_name == "":
                 logging.info("empty dir_name(file_nav_utils)")
@@ -162,8 +152,15 @@ class PathButtons(QWidget):
                 path_str += dir_name + os.sep
 
             new_butt.own_path = path_str
-            parent_dir_path = str(path_str)
             new_butt.clicked.connect(self.dir_clicked)
+
+            if posit == len(new_list) - 1:
+                new_butt.setEnabled(False)
+
+            else:
+                parent_dir_path = str(path_str)
+
+
             self.lst_butt.append(new_butt)
             self.main_h_lay.addWidget(new_butt)
 
@@ -171,10 +168,6 @@ class PathButtons(QWidget):
             self.lst_butt.append(new_lab)
             self.main_h_lay.addWidget(new_lab)
 
-        new_lab = QLabel(new_list[-1])
-        new_lab.setFont(self._curr_dir_font)
-
-        self.lst_butt.append(new_lab)
         self.main_h_lay.addWidget(new_lab)
         return parent_dir_path
 
