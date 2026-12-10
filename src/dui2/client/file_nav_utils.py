@@ -110,10 +110,17 @@ class PathButtons(QWidget):
         self.setLayout(self.main_h_lay)
 
         dir_path = os.path.dirname(os.path.abspath(__file__))
+
+        old_2_replace = '''
         self._root_icon = QIcon()
         root_icon_path = dir_path + os.sep + "resources" \
         + os.sep + "root.png"
         self._root_icon.addFile(root_icon_path, mode = QIcon.Normal)
+        '''
+
+        self._root_icon = self.style().standardIcon(
+            getattr(QStyle, "SP_ComputerIcon")
+        )
 
         tmp_lab = QLabel("dummy text")
         p_size = tmp_lab.font().pointSize()
@@ -190,7 +197,9 @@ class PathBar(QWidget):
         self.hscrollbar = self.scroll_path.horizontalScrollBar()
         self.hscrollbar.rangeChanged.connect(self.scroll_2_right)
         main_h_layout.addWidget(self.scroll_path)
-        self.back_dir_butt = QPushButton("\n Go Back \n . . \u2B8C  \n")
+        self.back_dir_butt = QPushButton("\n  Go Up \n")
+        up_icon = self.style().standardIcon(getattr(QStyle, "SP_ArrowUp"))
+        self.back_dir_butt.setIcon(up_icon)
         self.back_dir_butt.clicked.connect(self.back_one_dir)
         main_h_layout.addWidget(self.back_dir_butt)
         self.par_dir = None
