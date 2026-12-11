@@ -569,6 +569,16 @@ class CmdNode(object):
         add_log_line("   ...   run_xia2_read Start \n", req_obj)
 
         if run_xia2:
+
+
+            print("\n\n run_xia2_dir_path =", run_xia2_dir_path)
+
+            print(
+                "os.path.isdir(run_xia2_dir_path) =",
+                os.path.isdir(run_xia2_dir_path), "\n"
+            )
+
+
             return_list = run_n_get_tree(
                 path_to_xia2_run_dir = run_xia2_dir_path,
                 bigger_lin_from_dui2 = bigger_lin, req_obj = req_obj,
@@ -921,12 +931,19 @@ class Runner(object):
                             "reading xia2_debug ... Done\n", req_obj
                         )
 
-                    except Exception:
-                        # anything (not only FileNotFoundError) must not
-                        # leave the node << Busy >> forever, e.g.:
-                        # AttributeError, UnicodeDecodeError, IndexError,
-                        # json.JSONDecodeError, PermissionError ...
-                        # logging.exception keeps the full traceback
+                    except (
+                        FileNotFoundError, AttributeError, UnicodeDecodeError,
+                        IndexError, PermissionError, json.JSONDecodeError
+                    ):
+                        # TODO: consider more error cases here,
+                        # Claude suggested ANY error exception,
+                        # I don t like this idea
+                        logging.info(
+                            " Err catch in BIG exception case in Xia2"
+                        )
+                        print(
+                            "\n Err catch in BIG exception case in Xia2 \n"
+                        )
                         logging.exception(
                             "Err catch while reading xia2 run: " +
                             str(xia2_debug_dir_path)

@@ -431,6 +431,14 @@ class ImportWidget(QWidget):
         if self.xia2_mode:
             self.rad_but_directory.setChecked(True)
 
+            imp_txt_text = str(self.imp_txt.text()).strip()
+
+            if not os.path.isdir(imp_txt_text):
+                new_imp_txt = from_path_2_dir(imp_txt_text)
+                print("converting to:", new_imp_txt)
+                self.imp_txt.setText(new_imp_txt)
+
+
         self.rad_but_img_file.setEnabled(not self.xia2_mode)
         self.rad_but_template.setEnabled(not self.xia2_mode)
         self.dist_text_in.setEnabled(not self.xia2_mode)
